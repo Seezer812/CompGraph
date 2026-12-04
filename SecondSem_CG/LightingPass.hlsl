@@ -1,4 +1,6 @@
 
+#include "Atmosphere.hlsli"
+
 Texture2D GAlbedo : register(t0);
 Texture2D GNormal : register(t1);
 Texture2D GDepth : register(t2);
@@ -53,6 +55,10 @@ cbuffer LightingCB : register(b0)
     uint ShadowMapDebugIndex;
     uint CascadeColorDebug;
     GpuLight Sun;
+    float RayleighScale;
+    float MieScale;
+    float MetresPerWorldUnit;
+    uint AerialPerspective;
 };
 
 float SampleCascade(uint cascade, float2 uv, float depth)
@@ -212,21 +218,38 @@ float4 LightingPS(FsOut input) : SV_Target0
     }
 
     const int2 pixel = int2(input.pos.xy);
+    float depth = GDepth.Load(int3(pixel, 0)).r;
+    float3 position = ReconstructWorldPosition(input.uv, depth);
+    float3 fromCamera = position - CameraPos_pad.xyz;
+    float cameraDistance = length(fromCamera);
+    float3 viewRay = fromCamera / max(cameraDistance, 1e-6);
+    float3 toSun = -Sun.direction_cosOuter.xyz;
+    bool debugView = InvScreen_pad.z > 0.5f || CascadeColorDebug != 0;
+    AtmosphereMedium medium = MakeMedium(RayleighScale, MieScale, toSun.y,
+                                         Sun.color_intensity.rgb * Sun.color_intensity.w);
+    if (depth >= 1.0)
+    {
+        if (debugView) return 0;
+        // Empty sky has no G-buffer motion vector; mark it in HDR alpha for TAA.
+        return float4(SkyRadiance(medium, viewRay, toSun), 0);
+    }
+
+    float3 groundSunlight = SunlightAt(medium, RayleighColumn, MieColumn);
+    float distanceMetres = AerialPerspective && !debugView ? cameraDistance * MetresPerWorldUnit : 0;
+    float2 phases = ScatteringPhases(dot(viewRay, toSun));
     float4 packedAlbedo = GAlbedo.Load(int3(pixel, 0));
     float3 albedo = packedAlbedo.rgb;
     float metallic = packedAlbedo.a;
     float4 packedNormal = GNormal.Load(int3(pixel, 0));
     float3 normal = packedNormal.xyz;
     if (dot(normal, normal) < 1e-6f)
-        return float4(albedo, 1.0f);
+        return float4(CompositeSegment(albedo, medium.rayleigh * distanceMetres,
+            medium.mie * distanceMetres, phases, groundSunlight), 1.0f);
 
     const float roughness = clamp(packedNormal.w, 0.06f, 0.95f);
 
-    float depth = GDepth.Load(int3(pixel, 0)).r;
-    float3 position = ReconstructWorldPosition(input.uv, depth);
     normal = normalize(normal);
 
-    float cameraDistance = length(position - CameraPos_pad.xyz);
     uint cascade = cameraDistance < CascadeSplits.x ? 0 : cameraDistance < CascadeSplits.y ? 1 : cameraDistance < CascadeSplits.z ? 2 : 3;
     if (CascadeColorDebug != 0 && abs(normal.y) > 0.82f)
     {
@@ -235,8 +258,7 @@ float4 LightingPS(FsOut input) : SV_Target0
         metallic = 0.0f;
     }
 
-    float3 toCamera = CameraPos_pad.xyz - position;
-    float3 viewDirection = toCamera * rsqrt(max(dot(toCamera, toCamera), 1e-12f));
+    float3 viewDirection = -viewRay;
     float nDotV = saturate(dot(normal, viewDirection));
     float3 f0 = lerp(float3(0.04f, 0.04f, 0.04f), albedo, metallic);
     float3 F = FresnelSchlickRoughness(nDotV, f0, roughness);
@@ -249,11 +271,11 @@ float4 LightingPS(FsOut input) : SV_Target0
     float3 specularIbl = prefiltered * (F * brdf.x + brdf.y);
     float3 color = kD * diffuseIbl + specularIbl;
 
-    float3 sunDirection = normalize(-Sun.direction_cosOuter.xyz);
-    float rawShadow = ShadowSettings.w > 0.5f ? ShadowPcf(cascade, position, normal, sunDirection) : 1.0f;
+    float rawShadow = ShadowSettings.w > 0.5f ? ShadowPcf(cascade, position, normal, toSun) : 1.0f;
     if (InvScreen_pad.z > 0.5f) return float4(rawShadow.xxx, 1.0f);
-    float sunShadow = rawShadow;
-    color += EvaluateLight(Sun, albedo, metallic, roughness, normal, position, viewDirection) * sunShadow;
+    GpuLight surfaceSun = Sun;
+    if (!debugView) surfaceSun.color_intensity = float4(groundSunlight, 1.0f);
+    color += EvaluateLight(surfaceSun, albedo, metallic, roughness, normal, position, viewDirection) * rawShadow;
 
     const uint2 tile = uint2(pixel) / LightTileSize;
     const uint2 range = LightTileRanges[tile.y * TileCountX + tile.x];
@@ -274,5 +296,6 @@ float4 LightingPS(FsOut input) : SV_Target0
         color += EvaluateLight(light, albedo, metallic, roughness, normal, position, viewDirection) * visibility;
     }
 
-    return float4(color, 1.0f);
+    return float4(CompositeSegment(color, medium.rayleigh * distanceMetres,
+        medium.mie * distanceMetres, phases, groundSunlight), 1.0f);
 }

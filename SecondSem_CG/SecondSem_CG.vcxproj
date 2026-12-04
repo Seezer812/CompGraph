@@ -91,7 +91,7 @@
       <AdditionalLibraryDirectories>$(LibraryPath);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
     <PostBuildEvent>
-      <Command>copy /Y "$(ProjectDir)Terrain.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)Shaders.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)GeometryPass.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)LightingPass.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)PostProcess.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)TemporalResolve.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)TemporalMotion.hlsli" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)ShadowPass.hlsl" "$(OutDir)" &amp;&amp; xcopy /E /I /Y "$(ProjectDir)..\assets" "$(OutDir)assets"</Command>
+      <Command>copy /Y "$(ProjectDir)Terrain.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)Shaders.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)GeometryPass.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)Atmosphere.hlsli" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)LightingPass.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)PostProcess.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)TemporalResolve.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)TemporalMotion.hlsli" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)ShadowPass.hlsl" "$(OutDir)" &amp;&amp; xcopy /E /I /Y "$(ProjectDir)..\assets" "$(OutDir)assets"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -112,7 +112,7 @@
       <AdditionalLibraryDirectories>$(LibraryPath);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
     <PostBuildEvent>
-      <Command>copy /Y "$(ProjectDir)Terrain.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)Shaders.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)GeometryPass.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)LightingPass.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)PostProcess.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)TemporalResolve.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)TemporalMotion.hlsli" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)ShadowPass.hlsl" "$(OutDir)" &amp;&amp; xcopy /E /I /Y "$(ProjectDir)..\assets" "$(OutDir)assets"</Command>
+      <Command>copy /Y "$(ProjectDir)Terrain.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)Shaders.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)GeometryPass.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)Atmosphere.hlsli" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)LightingPass.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)PostProcess.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)TemporalResolve.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)TemporalMotion.hlsli" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)ShadowPass.hlsl" "$(OutDir)" &amp;&amp; xcopy /E /I /Y "$(ProjectDir)..\assets" "$(OutDir)assets"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -131,7 +131,7 @@
       <AdditionalLibraryDirectories>$(LibraryPath);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
     <PostBuildEvent>
-      <Command>copy /Y "$(ProjectDir)Terrain.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)Shaders.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)GeometryPass.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)LightingPass.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)PostProcess.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)TemporalResolve.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)TemporalMotion.hlsli" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)ShadowPass.hlsl" "$(OutDir)" &amp;&amp; xcopy /E /I /Y "$(ProjectDir)..\assets" "$(OutDir)assets"</Command>
+      <Command>copy /Y "$(ProjectDir)Terrain.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)Shaders.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)GeometryPass.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)Atmosphere.hlsli" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)LightingPass.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)PostProcess.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)TemporalResolve.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)TemporalMotion.hlsli" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)ShadowPass.hlsl" "$(OutDir)" &amp;&amp; xcopy /E /I /Y "$(ProjectDir)..\assets" "$(OutDir)assets"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -152,7 +152,7 @@
       <AdditionalLibraryDirectories>$(LibraryPath);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
     <PostBuildEvent>
-      <Command>copy /Y "$(ProjectDir)Terrain.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)Shaders.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)GeometryPass.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)LightingPass.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)PostProcess.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)TemporalResolve.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)TemporalMotion.hlsli" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)ShadowPass.hlsl" "$(OutDir)" &amp;&amp; xcopy /E /I /Y "$(ProjectDir)..\assets" "$(OutDir)assets"</Command>
+      <Command>copy /Y "$(ProjectDir)Terrain.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)Shaders.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)GeometryPass.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)Atmosphere.hlsli" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)LightingPass.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)PostProcess.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)TemporalResolve.hlsl" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)TemporalMotion.hlsli" "$(OutDir)" &amp;&amp; copy /Y "$(ProjectDir)ShadowPass.hlsl" "$(OutDir)" &amp;&amp; xcopy /E /I /Y "$(ProjectDir)..\assets" "$(OutDir)assets"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -186,6 +186,7 @@
   <ItemGroup>
     <None Include="Shaders.hlsl" />
     <None Include="GeometryPass.hlsl" />
+    <None Include="Atmosphere.hlsli" />
     <None Include="LightingPass.hlsl" />
     <None Include="PostProcess.hlsl" />
     <None Include="TemporalResolve.hlsl" />

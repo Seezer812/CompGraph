@@ -39,7 +39,7 @@ void GBuffer::CreateTargets(ID3D12Device* device, UINT width, UINT height)
     D3D12_HEAP_PROPERTIES hp{};
     hp.Type = D3D12_HEAP_TYPE_DEFAULT;
 
-    auto makeColor = [&](DXGI_FORMAT fmt, ComPtr<ID3D12Resource>& out) {
+    auto makeColor = [&](DXGI_FORMAT fmt, ComPtr<ID3D12Resource>& out, float clearRed = 0.0f) {
         D3D12_RESOURCE_DESC rd{};
         rd.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
         rd.Width = width;
@@ -51,7 +51,7 @@ void GBuffer::CreateTargets(ID3D12Device* device, UINT width, UINT height)
         rd.Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
         D3D12_CLEAR_VALUE cv{};
         cv.Format = fmt;
-        cv.Color[0] = cv.Color[1] = cv.Color[2] = 0.0f;
+        cv.Color[0] = clearRed;
         cv.Color[3] = 1.0f;
         GFThrow(device->CreateCommittedResource(
             &hp,
@@ -64,7 +64,7 @@ void GBuffer::CreateTargets(ID3D12Device* device, UINT width, UINT height)
 
     makeColor(DXGI_FORMAT_R8G8B8A8_UNORM, m_albedo);
     makeColor(DXGI_FORMAT_R16G16B16A16_FLOAT, m_normal);
-    makeColor(DXGI_FORMAT_R32_FLOAT, m_depthBuffer);
+    makeColor(DXGI_FORMAT_R32_FLOAT, m_depthBuffer, 1.0f);
     makeColor(MotionFormat, m_motion);
 
     D3D12_RESOURCE_DESC ds{};
@@ -170,13 +170,18 @@ void GBuffer::TransitionToShaderResource(ID3D12GraphicsCommandList* cmd)
 void GBuffer::ClearAndSetAsRenderTarget(ID3D12GraphicsCommandList* cmd, const float clearRgb[4])
 {
     D3D12_CPU_DESCRIPTOR_HANDLE rtvs[TargetCount];
+    const float clearValues[TargetCount][4] = {
+        {clearRgb[0], clearRgb[1], clearRgb[2], 1}, // Albedo
+        {0, 0, 0, 1},                              // Normal
+        {1, 0, 0, 1},                              // Depth, matching the DSV far plane
+        {0, 0, 0, 1}                               // Motion
+    };
     D3D12_CPU_DESCRIPTOR_HANDLE h = m_rtvHeap->GetCPUDescriptorHandleForHeapStart();
     for (UINT i = 0; i < TargetCount; ++i)
     {
         rtvs[i] = h;
         h.ptr += static_cast<SIZE_T>(m_rtvInc);
-        const float cc[4] = {i == 0 ? clearRgb[0] : 0.0f, i == 0 ? clearRgb[1] : 0.0f, i == 0 ? clearRgb[2] : 0.0f, 1.0f};
-        cmd->ClearRenderTargetView(rtvs[i], cc, 0, nullptr);
+        cmd->ClearRenderTargetView(rtvs[i], clearValues[i], 0, nullptr);
     }
     D3D12_CPU_DESCRIPTOR_HANDLE dsv = m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
     cmd->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);

@@ -89,6 +89,7 @@ ComPtr<ID3D12PipelineState> g_shadowPipeline;
 ComPtr<ID3D12PipelineState> g_pointShadowPipeline;
 
 RenderingSystem g_renderSys;
+AtmosphereSettings g_atmosphere;
 ShadowMap g_shadowMap;
 PointShadowMap g_pointShadowMap;
 SceneRenderer g_sceneRenderer;
@@ -205,6 +206,13 @@ void UpdateWindowTitle()
     if (!g_hwnd)
         return;
     const auto& taa = g_renderSys.Temporal().GetSettings();
+    const auto& air = g_atmosphere;
+    const wchar_t* preset = L"Custom";
+    if (air.rayleighScale == 1.0f && air.mieScale == AtmosphereSettings::CleanMieScale) preset = L"Clean";
+    if (air.rayleighScale == 1.0f && air.mieScale == AtmosphereSettings::DirtyMieScale) preset = L"Dirty";
+    wchar_t airStatus[180]{};
+    swprintf_s(airStatus, L"%s (F8 Clean/F9 Dirty) | 5/6 Rayleigh %.2f | 7/8 Mie %.2f | Sun L/R %.0f Up/Dn %.0f deg | F11 aerial %s | ",
+        preset, air.rayleighScale, air.mieScale, air.sunAzimuth, air.sunElevation, air.aerialPerspective ? L"ON" : L"OFF");
     wchar_t temporalStatus[160]{};
     swprintf_s(temporalStatus, L"F3 TAA %s | F4 vectors %s | F5 reprojection %s | F6 clamp %s | F7 probe %s | ",
         taa.enabled ? L"ON" : L"OFF", g_showMotionVectors ? L"ON" : L"OFF",
@@ -217,7 +225,7 @@ void UpdateWindowTitle()
             g_wireframeEnabled ? L"ON" : L"OFF", g_terrainLodColors ? L"ON" : L"OFF",
             g_terrainCulling ? L"ON" : L"OFF", stats.patches, stats.triangles, stats.culled,
             stats.levels[0], stats.levels[1], stats.levels[2], stats.levels[3], stats.levels[4], stats.levels[5]);
-        SetWindowTextW(g_hwnd, (std::wstring(temporalStatus) + title).c_str());
+        SetWindowTextW(g_hwnd, (std::wstring(airStatus) + temporalStatus + title).c_str());
         return;
     }
     wchar_t title[340]{};
@@ -232,7 +240,7 @@ void UpdateWindowTitle()
         g_vignetteEnabled ? L"ON" : L"OFF",
         g_tessellationEnabled ? L"ON" : L"OFF",
         g_wireframeEnabled ? L"ON" : L"OFF");
-    SetWindowTextW(g_hwnd, (std::wstring(temporalStatus) + title).c_str());
+    SetWindowTextW(g_hwnd, (std::wstring(airStatus) + temporalStatus + title).c_str());
 }
 
 void CreateSrvHeap()
@@ -451,10 +459,9 @@ std::array<float, ShadowMap::CascadeCount> CascadeSplits()
     return {step, step * 2.0f, step * 3.0f, shadowDistance};
 }
 
-std::array<XMMATRIX, ShadowMap::CascadeCount> CascadeMatrices()
+std::array<XMMATRIX, ShadowMap::CascadeCount> CascadeMatrices(FXMVECTOR lightDir)
 {
     std::array<XMMATRIX, ShadowMap::CascadeCount> result{};
-    const XMVECTOR lightDir = XMVector3Normalize(XMVectorSet(0.18f, -0.96f, -0.22f, 0));
     const XMVECTOR worldUp = XMVectorSet(0, 1, 0, 0);
     const XMVECTOR lightUp = fabsf(XMVectorGetY(lightDir)) > 0.95f
         ? XMVectorSet(0, 0, 1, 0) : worldUp;
@@ -510,7 +517,11 @@ void DrawFrame(float dt)
     const XMMATRIX rasterViewProj = temporal.BeginFrame(g_frameIndex, viewProj);
     const auto temporalCamera = temporal.CameraConstants(g_frameIndex);
     const auto cascadeSplits = CascadeSplits();
-    const auto cascadeMatrices = CascadeMatrices();
+    const float azimuth = XMConvertToRadians(g_atmosphere.sunAzimuth);
+    const float elevation = XMConvertToRadians(g_atmosphere.sunElevation);
+    const XMVECTOR sunlightDirection = XMVectorSet(
+        -sinf(azimuth) * cosf(elevation), -sinf(elevation), -cosf(azimuth) * cosf(elevation), 0);
+    const auto cascadeMatrices = CascadeMatrices(sunlightDirection);
     const bool hasPointLight = !g_renderSys.PointLights().empty();
     const XMFLOAT4 pointLightPositionRange = hasPointLight
         ? g_renderSys.PointLights().front().positionRadius : XMFLOAT4(0, 0, 0, 30);
@@ -617,7 +628,8 @@ void DrawFrame(float dt)
 
     g_renderSys.UploadFrameConstants(
         g_camPos, rasterViewProj, g_width, g_height,
-        cascadeMatrices, cascadeSplits, g_shadowsEnabled, g_shadowDebugView, g_cascadeColorDebug,
+        cascadeMatrices, cascadeSplits, g_atmosphere, sunlightDirection,
+        g_shadowsEnabled, g_shadowDebugView, g_cascadeColorDebug,
         g_vignetteEnabled, g_flyEyeEnabled, g_shadowMapDebugIndex);
     g_renderSys.DrawLightingPass(g_cmdList.Get(), g_srvHeap.Get(), g_width, g_height);
     g_renderSys.DrawPostProcessPass(g_cmdList.Get(), g_srvHeap.Get(), rtv, g_width, g_height, g_showMotionVectors);
@@ -944,11 +956,43 @@ void ShutdownD3D()
     g_d3d.Shutdown();
 }
 
+bool HandleAtmosphereKey(WPARAM key, bool repeat)
+{
+    auto& air = g_atmosphere;
+    switch (key)
+    {
+    case '5': air.rayleighScale = std::max(0.0f, air.rayleighScale - 0.25f); break;
+    case '6': air.rayleighScale = std::min(8.0f, air.rayleighScale + 0.25f); break;
+    case '7': air.mieScale = std::max(0.0f, air.mieScale - 0.25f); break;
+    case '8': air.mieScale = std::min(8.0f, air.mieScale + 0.25f); break;
+    case VK_LEFT:  air.sunAzimuth = fmodf(air.sunAzimuth + 355.0f, 360.0f); break;
+    case VK_RIGHT: air.sunAzimuth = fmodf(air.sunAzimuth + 5.0f, 360.0f); break;
+    case VK_DOWN: air.sunElevation = std::max(0.0f, air.sunElevation - 5.0f); break;
+    case VK_UP:   air.sunElevation = std::min(90.0f, air.sunElevation + 5.0f); break;
+    case VK_F8:
+    case VK_F9:
+        if (repeat) return true;
+        air.rayleighScale = 1.0f;
+        air.mieScale = key == VK_F8 ? AtmosphereSettings::CleanMieScale : AtmosphereSettings::DirtyMieScale;
+        break;
+    case VK_F11:
+        if (repeat) return true;
+        air.aerialPerspective = !air.aerialPerspective;
+        break;
+    default: return false;
+    }
+    g_renderSys.Temporal().Invalidate();
+    UpdateWindowTitle();
+    return true;
+}
+
 LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg)
     {
     case WM_KEYDOWN:
+        if (HandleAtmosphereKey(wp, (lp & (1ll << 30)) != 0))
+            return 0;
         if (wp == VK_ESCAPE)
             g_running = false;
         else if (wp == VK_F2 && (lp & (1ll << 30)) == 0)

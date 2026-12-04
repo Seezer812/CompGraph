@@ -38,7 +38,8 @@ float4 TemporalPS(float4 position : SV_POSITION) : SV_TARGET
 {
     const int2 pixel = int2(position.xy);
     const float4 current = CurrentColor.Load(int3(pixel, 0));
-    if (!HistoryValid)
+    // Analytic sky is evaluated in the current camera direction and has no motion vector.
+    if (!HistoryValid || current.a == 0)
         return current;
 
     uint width, height;
@@ -50,7 +51,10 @@ float4 TemporalPS(float4 position : SV_POSITION) : SV_TARGET
     if (any(historyUv < 0) || any(historyUv >= 1))
         return current;
 
-    float3 history = HistoryColor.SampleLevel(LinearClamp, historyUv, 0).rgb;
+    float4 historySample = HistoryColor.SampleLevel(LinearClamp, historyUv, 0);
+    if (historySample.a < 0.999)
+        return current;
+    float3 history = historySample.rgb;
     if (ClampHistory)
         history = ClampToNeighborhood(history, pixel, size);
     return float4(lerp(history, current.rgb, CurrentWeight), current.a);

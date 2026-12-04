@@ -172,6 +172,9 @@
     <None Include="GeometryPass.hlsl">
       <Filter>Файлы ресурсов</Filter>
     </None>
+    <None Include="Atmosphere.hlsli">
+      <Filter>Файлы ресурсов</Filter>
+    </None>
     <None Include="LightingPass.hlsl">
       <Filter>Файлы ресурсов</Filter>
     </None>

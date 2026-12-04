@@ -58,9 +58,13 @@ struct LightingCBGPU
     UINT shadowMapDebugIndex = 0;
     UINT cascadeColorDebug = 0;
     LightGpu sun{};
+    float rayleighScale;
+    float mieScale;
+    float metresPerWorldUnit;
+    UINT aerialPerspective;
 };
 
-static_assert(sizeof(LightingCBGPU) == 464);
+static_assert(sizeof(LightingCBGPU) == 480);
 static_assert(kLightingCbStride >= sizeof(LightingCBGPU) && kLightingCbStride % 256 == 0);
 
 struct PostProcessCBGPU
@@ -119,19 +123,6 @@ static ComPtr<ID3D12Resource> CreateUploadCb(ID3D12Device* device, UINT64 size)
     return buf;
 }
 
-}
-
-void RenderingSystem::WriteDefaultLights()
-{
-    LightingCBGPU cb{};
-    XMVECTOR sunDir = XMVector3Normalize(XMVectorSet(0.18f, -0.96f, -0.22f, 0.f));
-    cb.sun.type = LIGHT_DIR;
-    XMStoreFloat4(&cb.sun.direction_cosOuter, sunDir);
-    cb.sun.direction_cosOuter.w = 0.f;
-    cb.sun.color_intensity = XMFLOAT4(1.0f, 0.93f, 0.80f, 7.0f);
-
-    for (UINT frame = 0; frame < D3D12Context::FrameCount; ++frame)
-        std::memcpy(m_lightingCBMapped + frame * kLightingCbStride, &cb, sizeof(cb));
 }
 
 void RenderingSystem::CreateLightingPipeline(ID3D12Device* device, const wchar_t* hlslPath)
@@ -364,7 +355,6 @@ void RenderingSystem::Init(
     m_temporal.Init(device, m_motionSrvIndex + 1, srvDescriptorIncrement,
         D3D12Context::FrameCount, temporalHlslPath);
     ResizeTemporalTargets(device, shaderVisibleSrvHeap, width, height);
-    WriteDefaultLights();
 }
 
 void RenderingSystem::ResizeTemporalTargets(ID3D12Device* device, ID3D12DescriptorHeap* srvHeap, UINT width, UINT height)
@@ -400,6 +390,8 @@ void RenderingSystem::UploadFrameConstants(
     UINT screenH,
     const std::array<XMMATRIX, 4>& cascadeMatrices,
     const std::array<float, 4>& cascadeSplits,
+    const AtmosphereSettings& atmosphere,
+    FXMVECTOR sunlightDirection,
     bool shadowsEnabled,
     bool shadowDebugView,
     bool cascadeColorDebug,
@@ -423,6 +415,14 @@ void RenderingSystem::UploadFrameConstants(
     cb->tileCountX = (screenW + LightTiling::TileSize - 1) / LightTiling::TileSize;
     cb->shadowMapDebugIndex = shadowMapDebugIndex;
     cb->cascadeColorDebug = cascadeColorDebug ? 1u : 0u;
+    cb->sun = {};
+    XMStoreFloat4(&cb->sun.direction_cosOuter, sunlightDirection);
+    cb->sun.color_intensity = XMFLOAT4(1.0f, 0.93f, 0.80f, 7.0f);
+    cb->rayleighScale = atmosphere.rayleighScale;
+    cb->mieScale = atmosphere.mieScale;
+    // Map the 1024-unit canyon onto a landscape about 36 km across.
+    cb->metresPerWorldUnit = 35.0f;
+    cb->aerialPerspective = atmosphere.aerialPerspective ? 1u : 0u;
     auto* postProcessCb = reinterpret_cast<PostProcessCBGPU*>(m_postProcessCBMapped + m_frameIndex * kPostProcessCbStride);
     postProcessCb->invScreen_pad = XMFLOAT4(iw, ih, 0.0f, 0.0f);
     postProcessCb->vignetteEnabled = vignetteEnabled && !shadowDebugView &&

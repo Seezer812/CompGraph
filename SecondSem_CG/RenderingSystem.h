@@ -15,6 +15,17 @@
 #include "D3D12Context.h"
 #include "LightTiling.h"
 
+struct AtmosphereSettings
+{
+    static constexpr float CleanMieScale = 0.5f;
+    static constexpr float DirtyMieScale = 5.0f;
+    float rayleighScale = 1.0f;
+    float mieScale = CleanMieScale;
+    float sunAzimuth = 320.0f;
+    float sunElevation = 75.0f;
+    bool aerialPerspective = true;
+};
+
 class RenderingSystem
 {
 public:
@@ -47,6 +58,8 @@ public:
         UINT screenH,
         const std::array<DirectX::XMMATRIX, 4>& cascadeMatrices,
         const std::array<float, 4>& cascadeSplits,
+        const AtmosphereSettings& atmosphere,
+        DirectX::FXMVECTOR sunlightDirection,
         bool shadowsEnabled,
         bool shadowDebugView,
         bool cascadeColorDebug,
@@ -93,7 +106,6 @@ private:
     void CreatePostProcessPipeline(ID3D12Device* device, const wchar_t* hlslPath);
     void CreateLightingTarget(ID3D12Device* device, UINT width, UINT height);
     void CreateLightingTargetSrv(ID3D12Device* device, ID3D12DescriptorHeap* srvHeap);
-    void WriteDefaultLights();
 
     GBuffer m_gbuffer;
     TemporalAA m_temporal;
